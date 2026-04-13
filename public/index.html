@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FlavorDash | Premium Food Delivery</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    * {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    body {
+      background: linear-gradient(135deg, #fff9f0 0%, #fff3e0 100%);
+    }
+    .card-hover {
+      transition: all 0.3s ease;
+    }
+    .card-hover:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 20px 30px -12px rgba(0, 0, 0, 0.2);
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in {
+      animation: fadeIn 0.5s ease-out;
+    }
+    .modal {
+      transition: all 0.3s ease;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="sticky top-0 z-50 bg-white/90 backdrop-blur-lg shadow-md">
+    <div class="max-w-7xl mx-auto px-5 py-4 flex justify-between items-center">
+      <div class="flex items-center gap-2 cursor-pointer" onclick="location.reload()">
+        <div class="bg-gradient-to-r from-orange-500 to-red-500 rounded-full p-2">
+          <i class="fas fa-utensils text-white text-xl"></i>
+        </div>
+        <span class="text-2xl font-bold bg-gradient-to-r from-orange-700 to-red-600 bg-clip-text text-transparent">FlavorDash</span>
+      </div>
+      
+      <div class="hidden md:flex gap-6">
+        <button onclick="showHome()" class="hover:text-orange-500 font-semibold transition">Home</button>
+        <button onclick="showMenu()" class="hover:text-orange-500 font-semibold transition">Menu</button>
+        <button onclick="showOrders()" class="hover:text-orange-500 font-semibold transition">My Orders</button>
+        <button onclick="showProfile()" class="hover:text-orange-500 font-semibold transition">Profile</button>
+      </div>
+      
+      <div class="flex gap-4">
+        <button id="cartBtn" class="relative bg-orange-50 p-2 rounded-full hover:bg-orange-100 transition">
+          <i class="fas fa-shopping-bag text-orange-600 text-xl"></i>
+          <span id="cartCount" class="absolute -top-2 -right-2 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">0</span>
+        </button>
+        <div id="userInfo" class="hidden md:flex items-center gap-2 bg-white border rounded-full px-4 py-1 cursor-pointer hover:shadow-md transition" onclick="showAuthModal()">
+          <i class="fas fa-user-circle text-orange-500"></i>
+          <span id="userName" class="text-sm">Sign In</span>
+        </div>
+        <button id="logoutBtn" class="hidden md:flex bg-red-50 text-red-600 px-4 py-1 rounded-full text-sm hover:bg-red-100 transition" onclick="logout()">
+          <i class="fas fa-sign-out-alt mr-1"></i> Logout
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main id="mainContent" class="min-h-screen"></main>
+
+  <!-- Cart Sidebar -->
+  <div id="cartSidebar" class="fixed top-0 right-0 w-full max-w-md h-full bg-white shadow-2xl z-50 transform translate-x-full transition-transform duration-300">
+    <div class="flex flex-col h-full">
+      <div class="p-5 border-b flex justify-between items-center bg-orange-50">
+        <h2 class="text-2xl font-bold"><i class="fas fa-shopping-bag text-orange-500"></i> Your Cart</h2>
+        <button id="closeCartBtn" class="text-3xl hover:text-red-500 transition">&times;</button>
+      </div>
+      <div id="cartItems" class="flex-1 overflow-y-auto p-5"></div>
+      <div class="p-5 border-t">
+        <div class="flex justify-between font-bold text-lg mb-4">
+          <span>Total:</span>
+          <span id="cartTotal" class="text-orange-600">$0.00</span>
+        </div>
+        <button id="checkoutBtn" class="w-full bg-gradient-to-r from-orange-500 to-red-500 text-white font-bold py-3 rounded-xl hover:shadow-lg transition">Checkout</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Auth Modal (Login/Register) -->
+  <div id="authModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center modal">
+    <div class="bg-white rounded-2xl max-w-md w-full mx-4 p-6">
+      <div class="flex justify-between items-center mb-4">
+        <h3 id="authModalTitle" class="text-2xl font-bold">Login</h3>
+        <button onclick="closeAuthModal()" class="text-3xl hover:text-red-500">&times;</button>
+      </div>
+      
+      <!-- Login Form -->
+      <div id="loginForm">
+        <input type="email" id="loginEmail" placeholder="Email" class="w-full border rounded-xl p-3 mb-3">
+        <input type="password" id="loginPassword" placeholder="Password" class="w-full border rounded-xl p-3 mb-4">
+        <button onclick="login()" class="w-full bg-orange-500 text-white font-bold py-3 rounded-xl hover:bg-orange-600 transition">Login</button>
+        <p class="text-center text-sm mt-4">
+          Don't have an account? 
+          <button onclick="showRegisterForm()" class="text-orange-500 font-semibold">Register</button>
+        </p>
+      </div>
+      
+      <!-- Register Form -->
+      <div id="registerForm" class="hidden">
+        <input type="text" id="regName" placeholder="Full Name" class="w-full border rounded-xl p-3 mb-3">
+        <input type="email" id="regEmail" placeholder="Email" class="w-full border rounded-xl p-3 mb-3">
+        <input type="password" id="regPassword" placeholder="Password" class="w-full border rounded-xl p-3 mb-3">
+        <input type="tel" id="regPhone" placeholder="Phone Number" class="w-full border rounded-xl p-3 mb-3">
+        <input type="text" id="regAddress" placeholder="Delivery Address" class="w-full border rounded-xl p-3 mb-4">
+        <button onclick="register()" class="w-full bg-gradient-to-r from-orange-500 to-red-500 text-white font-bold py-3 rounded-xl hover:shadow-lg transition">Create Account</button>
+        <p class="text-center text-sm mt-4">
+          Already have an account? 
+          <button onclick="showLoginForm()" class="text-orange-500 font-semibold">Login</button>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Profile Modal -->
+  <div id="profileModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center modal">
+    <div class="bg-white rounded-2xl max-w-md w-full mx-4 p-6">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-2xl font-bold">My Profile</h3>
+        <button onclick="closeProfileModal()" class="text-3xl hover:text-red-500">&times;</button>
+      </div>
+      <div id="profileContent"></div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = 'http://localhost:3000/api';
+    let currentUser = null;
+    let cart = [];
+
+    // ==================== AUTHENTICATION ====================
+    
+    async function register() {
+      const name = document.getElementById('regName').value;
+      const email = document.getElementById('regEmail').value;
+      const password = document.getElementById('regPassword').value;
+      const phone = document.getElementById('regPhone').value;
+      const address = document.getElementById('regAddress').value;
+      
+      if (!name || !email || !password) {
+        showToast('Please fill all required fields', 'error');
+        return;
+      }
+      
+      const response = await fetch(`${API_BASE}/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password, phone, address })
+      });
+      
+      const data = await response.json();
+      if (data.success) {
+        showToast('Registration successful! Please login.', 'success');
+        showLoginForm();
+      } else {
+        showToast(data.message, 'error');
+      }
+    }
+    
+    async function login() {
+      const email = document.getElementById('loginEmail').value;
+      const password = document.getElementById('loginPassword').value;
+      
+      if (!email || !password) {
+        showToast('Please enter email and password', 'error');
+        return;
+      }
+      
+      const response = await fetch(`${API_BASE}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      
+      const data = await response.json();
+      if (data.success) {
+        currentUser = data.user;
+        localStorage.setItem('currentUser', JSON.stringify(currentUser));
+        updateUserUI();
+        closeAuthModal();
+        showToast(`Welcome back, ${currentUser.name}!`, 'success');
+        showHome();
+      } else {
+        showToast(data.message, 'error');
+      }
+    }
+    
+    function logout() {
+      currentUser = null;
+      localStorage.removeItem('currentUser');
+      cart = [];
+      updateCartUI();
+      updateUserUI();
+      showToast('Logged out successfully', 'success');
+      showHome();
+    }
+    
+    function updateUserUI() {
+      if (currentUser) {
+        document.getElementById('userInfo').classList.remove('hidden');
+        document.getElementById('userName').innerHTML = `<i class="fas fa-user-check text-green-500"></i> ${currentUser.name.split(' ')[0]}`;
+        document.getElementById('logoutBtn').classList.remove('hidden');
+        document.getElementById('userInfo').onclick = () => showProfile();
+      } else {
+        document.getElementById('userInfo').classList.add('hidden');
+        document.getElementById('logoutBtn').classList.add('hidden');
+        document.getElementById('userInfo').onclick = () => showAuthModal();
+      }
+    }
+    
+    async function showProfile() {
+      if (!currentUser) {
+        showAuthModal();
+        return;
+      }
+      
+      const response = await fetch(`${API_BASE}/auth/me/${currentUser.id}`);
+      const data = await response.json();
+      const user = data.user;
+      
+      document.getElementById('profileContent').innerHTML = `
+        <div class="text-center">
+          <img src="${user.avatar}" class="w-24 h-24 rounded-full mx-auto mb-4">
+          <h3 class="text-xl font-bold">${user.name}</h3>
+          <p class="text-gray-600">${user.email}</p>
+          <p class="text-gray-600 mt-2"><i class="fas fa-phone"></i> ${user.phone || 'Not set'}</p>
+          <p class="text-gray-600"><i class="fas fa-map-marker-alt"></i> ${user.address || 'Not set'}</p>
+          <hr class="my-4">
+          <input type="text" id="editName" placeholder="Full Name" value="${user.name}" class="w-full border rounded-xl p-2 mb-2">
+          <input type="tel" id="editPhone" placeholder="Phone" value="${user.phone || ''}" class="w-full border rounded-xl p-2 mb-2">
+          <input type="text" id="editAddress" placeholder="Address" value="${user.address || ''}" class="w-full border rounded-xl p-2 mb-4">
+          <button onclick="updateProfile()" class="w-full bg-orange-500 text-white py-2 rounded-xl">Update Profile</button>
+        </div>
+      `;
+      
+      document.getElementById('profileModal').classList.remove('hidden');
+      document.getElementById('profileModal').classList.add('flex');
+    }
+    
+    async function updateProfile() {
+      const name = document.getElementById('editName').value;
+      const phone = document.getElementById('editPhone').value;
+      const address = document.getElementById('editAddress').value;
+      
+      const response = await fetch(`${API_BASE}/auth/update/${currentUser.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, phone, address })
+      });
+      
+      const data = await response.json();
+      if (data.success) {
+        currentUser = data.user;
+        localStorage.setItem('currentUser', JSON.stringify(currentUser));
+        updateUserUI();
+        showToast('Profile updated!', 'success');
+        closeProfileModal();
+      } else {
+        showToast(data.message, 'error');
+      }
+    }
+    
+    function showAuthModal() {
+      document.getElementById('authModal').classList.remove('hidden');
+      document.getElementById('authModal').classList.add('flex');
+    }
+    
+    function closeAuthModal() {
+      document.getElementById('authModal').classList.add('hidden');
+      document.getElementById('authModal').classList.remove('flex');
+    }
+    
+    function closeProfileModal() {
+      document.getElementById('profileModal').classList.add('hidden');
+      document.getElementById('profileModal').classList.remove('flex');
+    }
+    
+    function showLoginForm() {
+      document.getElementById('loginForm').classList.remove('hidden');
+      document.getElementById('registerForm').classList.add('hidden');
+      document.getElementById('authModalTitle').textContent = 'Login';
+    }
+    
+    function showRegisterForm() {
+      document.getElementById('loginForm').classList.add('hidden');
+      document.getElementById('registerForm').classList.remove('hidden');
+      document.getElementById('authModalTitle').textContent = 'Register';
+    }
+    
+    // ==================== DISHES & CART ====================
+    
+    async function fetchDishes() {
+      const res = await fetch(`${API_BASE}/dishes?sort=popular`);
+      const data = await res.json();
+      return data.dishes;
+    }
+    
+    async function placeOrder(orderData) {
+      const res = await fetch(`${API_BASE}/orders`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(orderData)
+      });
+      return await res.json();
+    }
+    
+    function addToCart(dish) {
+      const existing = cart.find(i => i.id === dish.id);
+      if (existing) existing.quantity++;
+      else cart.push({ ...dish, quantity: 1 });
+      updateCartUI();
+      showToast(`${dish.name} added to cart!`, 'success');
+    }
+    
+    function updateCartUI() {
+      const totalItems = cart.reduce((s, i) => s + i.quantity, 0);
+      document.getElementById('cartCount').textContent = totalItems;
+      const subtotal = cart.reduce((s, i) => s + (i.price * i.quantity), 0);
+      document.getElementById('cartTotal').textContent = `$${subtotal.toFixed(2)}`;
+      
+      const cartItemsDiv = document.getElementById('cartItems');
+      if (cart.length === 0) {
+        cartItemsDiv.innerHTML = '<div class="text-center text-gray-400 py-8"><i class="fas fa-shopping-cart text-5xl mb-3"></i><p>Your cart is empty</p></div>';
+      } else {
+        cartItemsDiv.innerHTML = cart.map(item => `
+          <div class="flex gap-3 border-b pb-3 mb-3">
+            <img src="${item.img}" class="w-16 h-16 rounded object-cover">
+            <div class="flex-1">
+              <h4 class="font-bold">${item.name}</h4>
+              <p>$${item.price}</p>
+              <div class="flex gap-2 mt-1">
+                <button onclick="updateQuantity(${item.id}, -1)" class="bg-gray-100 px-2 rounded hover:bg-gray-200">-</button>
+                <span>${item.quantity}</span>
+                <button onclick="updateQuantity(${item.id}, 1)" class="bg-orange-100 px-2 rounded hover:bg-orange-200">+</button>
+                <button onclick="removeFromCart(${item.id})" class="text-red-500 ml-2 hover:text-red-700">Remove</button>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+    
+    function updateQuantity(id, delta) {
+      const item = cart.find(i => i.id === id);
+      if (item) {
+        item.quantity += delta;
+        if (item.quantity <= 0) cart = cart.filter(i => i.id !== id);
+        updateCartUI();
+      }
+    }
+    
+    function removeFromCart(id) {
+      cart = cart.filter(i => i.id !== id);
+      updateCartUI();
+      showToast('Item removed', 'info');
+    }
+    
+    // ==================== UI RENDERING ====================
+    
+    async function showHome() {
+      const dishes = await fetchDishes();
+      document.getElementById('mainContent').innerHTML = `
+        <div class="bg-gradient-to-br from-orange-50 to-amber-50 py-16">
+          <div class="max-w-7xl mx-auto px-5 text-center">
+            <h1 class="text-5xl md:text-7xl font-black bg-gradient-to-r from-orange-600 to-red-600 bg-clip-text text-transparent">Craving Something<br>Delicious?</h1>
+            <p class="text-gray-600 text-lg my-4">Fresh, hot meals delivered in 30 minutes</p>
+            <button onclick="showMenu()" class="bg-gradient-to-r from-orange-500 to-red-500 text-white px-8 py-3 rounded-full font-bold shadow-lg hover:shadow-xl transition">Order Now →</button>
+          </div>
+        </div>
+        <div class="max-w-7xl mx-auto px-5 py-12">
+          <h2 class="text-3xl font-bold text-center mb-8">🔥 Popular Dishes</h2>
+          <div class="grid md:grid-cols-3 gap-8">
+            ${dishes.slice(0, 3).map(dish => `
+              <div class="bg-white rounded-2xl overflow-hidden shadow-lg card-hover">
+                <img src="${dish.img}" class="w-full h-48 object-cover">
+                <div class="p-5">
+                  <h3 class="text-xl font-bold">${dish.name}</h3>
+                  <p class="text-gray-500 text-sm mt-1">${dish.desc.substring(0, 60)}...</p>
+                  <p class="text-orange-600 font-bold mt-2">$${dish.price}</p>
+                  <button onclick='addToCart(${JSON.stringify(dish).replace(/'/g, "&apos;")})' class="w-full mt-4 bg-orange-500 text-white py-2 rounded-full hover:bg-orange-600 transition">Add to Cart</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+    
+    async function showMenu() {
+      const dishes = await fetchDishes();
+      document.getElementById('mainContent').innerHTML = `
+        <div class="max-w-7xl mx-auto px-5 py-10">
+          <h1 class="text-4xl font-bold text-center mb-2">Our Signature Menu</h1>
+          <p class="text-center text-gray-500 mb-8">Handcrafted with love, delivered with speed</p>
+          <div class="grid md:grid-cols-3 gap-8">
+            ${dishes.map(dish => `
+              <div class="bg-white rounded-2xl overflow-hidden shadow-lg card-hover">
+                <img src="${dish.img}" class="w-full h-48 object-cover">
+                <div class="p-5">
+                  <h3 class="text-xl font-bold">${dish.name}</h3>
+                  <p class="text-gray-500 text-sm">${dish.desc.substring(0, 80)}...</p>
+                  <div class="flex items-center gap-1 mt-2 text-yellow-400">
+                    ${'★'.repeat(Math.floor(dish.rating))}${dish.rating % 1 ? '½' : ''}
+                    <span class="text-gray-400 text-sm">(${dish.ordersCount}+ orders)</span>
+                  </div>
+                  <p class="text-orange-600 font-bold mt-2">$${dish.price}</p>
+                  <button onclick='addToCart(${JSON.stringify(dish).replace(/'/g, "&apos;")})' class="w-full mt-4 bg-gradient-to-r from-orange-500 to-red-500 text-white py-2 rounded-full hover:shadow-lg transition">Order Now</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+    
+    async function showOrders() {
+      if (!currentUser) {
+        showAuthModal();
+        return;
+      }
+      
+      const res = await fetch(`${API_BASE}/orders/user/${currentUser.id}`);
+      const data = await res.json();
+      const userOrders = data.orders;
+      
+      if (userOrders.length === 0) {
+        document.getElementById('mainContent').innerHTML = `
+          <div class="text-center py-20">
+            <i class="fas fa-receipt text-6xl text-gray-300 mb-4"></i>
+            <h2 class="text-2xl font-bold">No orders yet</h2>
+            <p class="text-gray-500 mt-2">Start ordering delicious food!</p>
+            <button onclick="showMenu()" class="mt-6 bg-orange-500 text-white px-6 py-2 rounded-full hover:bg-orange-600 transition">Browse Menu</button>
+          </div>
+        `;
+        return;
+      }
+      
+      document.getElementById('mainContent').innerHTML = `
+        <div class="max-w-4xl mx-auto px-5 py-10">
+          <h1 class="text-3xl font-bold mb-8">📦 My Orders</h1>
+          ${userOrders.map(order => `
+            <div class="bg-white rounded-2xl shadow-md p-5 mb-4 border-l-4 ${order.status === 'delivered' ? 'border-green-500' : 'border-orange-500'}">
+              <div class="flex justify-between items-start">
+                <div>
+                  <p class="font-mono text-sm text-gray-500">${order.id}</p>
+                  <p class="font-bold">${new Date(order.createdAt).toLocaleDateString()}</p>
+                  <p class="text-sm mt-1">${order.items.length} items • $${order.totalAmount}</p>
+                </div>
+                <span class="px-3 py-1 rounded-full text-sm font-semibold ${order.status === 'delivered' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}">${order.status}</span>
+              </div>
+              <div class="mt-3 text-sm text-gray-600">
+                ${order.items.map(item => `${item.quantity}x ${item.name}`).join(', ')}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+    
+    function showProfile() {
+      if (!currentUser) {
+        showAuthModal();
+        return;
+      }
+      showProfileModal();
+    }
+    
+    // ==================== CHECKOUT ====================
+    
+    document.getElementById('checkoutBtn')?.addEventListener('click', async () => {
+      if (cart.length === 0) {
+        showToast('Your cart is empty!', 'error');
+        return;
+      }
+      
+      if (!currentUser) {
+        showAuthModal();
+        return;
+      }
+      
+      const result = await placeOrder({
+        items: cart.map(i => ({ id: i.id, quantity: i.quantity })),
+        customerName: currentUser.name,
+        customerPhone: currentUser.phone || 'Not provided',
+        customerAddress: currentUser.address || '123 Main St',
+        paymentMethod: 'card',
+        userId: currentUser.id
+      });
+      
+      if (result.success) {
+        showToast('Order placed successfully! 🎉', 'success');
+        cart = [];
+        updateCartUI();
+        document.getElementById('cartSidebar').classList.add('translate-x-full');
+        showOrders();
+      } else {
+        showToast(result.message, 'error');
+      }
+    });
+    
+    function showToast(msg, type) {
+      const toast = document.createElement('div');
+      toast.className = `fixed bottom-5 left-1/2 transform -translate-x-1/2 px-6 py-3 rounded-full text-white z-50 font-medium ${type === 'success' ? 'bg-green-600' : 'bg-red-600'} toast-show`;
+      toast.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'} mr-2"></i>${msg}`;
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 3000);
+    }
+    
+    // Event Listeners
+    document.getElementById('cartBtn')?.addEventListener('click', () => {
+      document.getElementById('cartSidebar').classList.toggle('translate-x-full');
+    });
+    document.getElementById('closeCartBtn')?.addEventListener('click', () => {
+      document.getElementById('cartSidebar').classList.add('translate-x-full');
+    });
+    
+    // Check for saved user
+    const savedUser = localStorage.getItem('currentUser');
+    if (savedUser) {
+      currentUser = JSON.parse(savedUser);
+      updateUserUI();
+    }
+    
+    showHome();
+    updateCartUI();
+  </script>
+</body>
+</html>
